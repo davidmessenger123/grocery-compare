@@ -178,10 +178,12 @@ export function parseXlsx(buffer, sheetIndex = 0) {
   let rowMatch;
   while ((rowMatch = rowRe.exec(sheetXml))) {
     const cells = [];
-    const cellRe = /<c([^>]*)>([\s\S]*?)<\/c>|<c([^>]*)\/>/g;
+    // Self-closing cells (<c r="A1" s="1"/>) must be matched before the
+    // open/close form, or they swallow the following cell.
+    const cellRe = /<c(\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/c>)/g;
     let cellMatch;
     while ((cellMatch = cellRe.exec(rowMatch[1]))) {
-      const attrs = cellMatch[1] || cellMatch[3] || '';
+      const attrs = cellMatch[1] || '';
       const inner = cellMatch[2] || '';
       const ref = (attrs.match(/r="([A-Z]+)\d+"/) || [])[1];
       const type = (attrs.match(/t="([^"]+)"/) || [])[1];
@@ -269,7 +271,7 @@ export function rowsToItems(rows) {
     qtyColumn = qtyIdx >= 0 ? qtyIdx : -1;
     body = rows.slice(1);
   } else {
-    headers = rows[0].map((c, i) => `Column ${colName(i) + 1}`);
+    headers = rows[0].map((c, i) => `Column ${colName(i)}`);
   }
 
   const items = [];

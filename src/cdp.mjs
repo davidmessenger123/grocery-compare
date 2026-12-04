@@ -7,17 +7,52 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, isAbsolute, delimiter } from 'node:path';
 
-const CHROME_CANDIDATES = [
-  process.env.CHROME_PATH,
-  'chromium',
-  'chromium-browser',
-  'google-chrome',
-  'google-chrome-stable',
-  '/usr/bin/chromium',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-].filter(Boolean);
+/** Chromium-based browsers to try, most specific first. */
+function chromeCandidates() {
+  const env = process.env;
+  if (process.platform === 'win32') {
+    const roots = [env.PROGRAMFILES, env['PROGRAMFILES(X86)'], env.LOCALAPPDATA].filter(Boolean);
+    const rel = [
+      ['Google', 'Chrome', 'Application', 'chrome.exe'],
+      ['Chromium', 'Application', 'chrome.exe'],
+      ['Microsoft', 'Edge', 'Application', 'msedge.exe'],
+      ['BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'],
+    ];
+    const installed = rel.flatMap((r) => roots.map((root) => join(root, ...r)));
+    return [env.CHROME_PATH, ...installed, 'chrome', 'msedge'].filter(Boolean);
+  }
+  return [
+    env.CHROME_PATH,
+    'chromium',
+    'chromium-browser',
+    'google-chrome',
+    'google-chrome-stable',
+    'microsoft-edge',
+    'microsoft-edge-stable',
+    'brave-browser',
+    'brave',
+    '/usr/bin/chromium',
+    '/snap/bin/chromium',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  ].filter(Boolean);
+}
+
+/** Find an executable on PATH, honouring PATHEXT on Windows. */
+function which(name) {
+  const exts = process.platform === 'win32'
+    ? ['', ...(process.env.PATHEXT || '.EXE;.CMD;.BAT').split(';')]
+    : [''];
+  for (const dir of (process.env.PATH || '').split(delimiter)) {
+    if (!dir) continue;
+    for (const ext of exts) {
+      const full = join(dir, name + ext);
+      if (existsSync(full)) return full;
+    }
+  }
+  return null;
+}
 
 export const DEFAULT_UA =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36';
@@ -71,17 +106,18 @@ export class Cdp {
 
 /** Locate a usable Chromium/Chrome binary. */
 export function findChrome() {
-  for (const candidate of CHROME_CANDIDATES) {
-    if (candidate.includes('/') && existsSync(candidate)) return candidate;
+  const candidates = chromeCandidates();
+  for (const candidate of candidates) {
+    if (isAbsolute(candidate) && existsSync(candidate)) return candidate;
   }
-  for (const candidate of CHROME_CANDIDATES) {
-    if (!candidate.includes('/')) {
-      const r = spawn('sh', ['-c', `command -v ${candidate}`], { stdio: 'ignore' });
-      if (r.status === 0) return candidate;
+  for (const candidate of candidates) {
+    if (!isAbsolute(candidate)) {
+      const found = which(candidate);
+      if (found) return found;
     }
   }
   throw new Error(
-    'No Chromium/Chrome binary found. Install one, or set CHROME_PATH to its location.',
+    'No Chrome, Chromium or Edge browser found. Install one, or set CHROME_PATH to its location.',
   );
 }
 

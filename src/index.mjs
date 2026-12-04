@@ -143,7 +143,7 @@ async function gatherCandidates(client, item, verbose) {
  * @param {object} comparison output of compare()
  * @param {'price'|'unit'} mode
  */
-export function buildBasket(comparison, mode = 'price') {
+export function buildBasket(comparison, mode = comparison.rankBy || 'price') {
   const perItem = [];
   let mixedTotal = 0;
 

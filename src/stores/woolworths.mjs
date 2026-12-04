@@ -4,14 +4,11 @@
  * The public site reads its catalogue through a GraphQL proxy at
  * /api/graphql?op-name=ProductSearch. No authentication is required.
  */
-import { readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { requireAsset } from '../assets.mjs';
 import { makeProduct } from '../product.mjs';
 import { parseSize } from '../list.mjs';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const QUERY = await readFile(join(HERE, 'ww-query.graphql'), 'utf8');
+const QUERY = requireAsset('src/stores/ww-query.graphql').toString('utf8');
 
 const ENDPOINT = 'https://www.woolworths.co.nz/api/graphql?op-name=ProductSearch';
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36';

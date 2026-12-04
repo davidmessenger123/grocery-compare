@@ -22,25 +22,65 @@ Cocoa Powder              $6.29  PAK'nSAVE       Pams Cocoa Powder 250g
 
 ## Requirements
 
-- **Node.js 22 or newer** (the tool uses the built-in `fetch` and `WebSocket`).
-- **Chromium or Chrome** installed, for the one step that needs a real browser
-  (see [Authentication](#authentication)). Set `CHROME_PATH` if it is somewhere unusual.
-- The GUI opens in whatever browser you already use — no extra install.
+- **A Chromium-based browser**: Chrome, Chromium, Edge or Brave. It is needed
+  for the one step that uses a real browser (see [Authentication](#authentication)).
+  Windows already has Edge. Set `CHROME_PATH` if yours is somewhere unusual.
+- The GUI opens in whatever browser you already use.
 
-No npm dependencies.
+The downloadable executables include their own Node.js runtime. Running from
+source needs **Node.js 22 or newer**. There are no runtime npm dependencies.
 
 ## Install
+
+Download the executable for your system from the
+[Releases page](https://github.com/davidmessenger123/grocery-compare/releases):
+
+| System | File |
+| --- | --- |
+| Linux (x86-64) | `grocery-compare-linux-x64` |
+| Linux (ARM64, e.g. Raspberry Pi 4/5) | `grocery-compare-linux-arm64` |
+| Windows 10/11 (x64) | `grocery-compare-win-x64.exe` |
+
+`SHA256SUMS` lists each file's checksum.
+
+**Linux** (any distribution with glibc 2.28 or newer, which covers current
+Debian, Ubuntu, Fedora, Arch, openSUSE and their derivatives; Alpine and other
+musl-based distributions are not supported):
+
+```bash
+install -m 755 grocery-compare-linux-x64 ~/.local/bin/grocery-compare
+grocery-compare --help
+```
+
+**Windows**: rename the file to `grocery-compare.exe` and either double-click it
+(this opens the GUI) or run it from PowerShell. The executable is not
+code-signed, so SmartScreen may warn the first time; choose *More info* →
+*Run anyway*.
+
+Running `grocery-compare` with no shopping list from a terminal, or
+double-clicking it, opens the GUI.
+
+### From source
 
 ```bash
 cd grocery-compare
 npm link          # optional: puts `grocery-compare` and `grocery-compare-gui` on your PATH
-```
-
-Or just run it in place:
-
-```bash
 node bin/grocery-compare.mjs -f examples/shopping-list.txt
 ```
+
+### Building the executables
+
+```bash
+npm ci
+npm run build                 # all targets, into dist/
+npm run build -- win-x64      # or just some: linux-x64, linux-arm64, win-x64
+```
+
+The build bundles the CLI with esbuild and embeds it and the `web/` files in
+official Node.js binaries ([single executable applications](https://nodejs.org/api/single-executable-applications.html)).
+All targets build on any OS. The Node binaries are downloaded once into `.cache/`
+and checked against nodejs.org's published SHA-256 sums. Pushing a `v*` tag
+runs the same build in GitHub Actions and publishes a release.
 
 ## Usage
 
@@ -224,13 +264,21 @@ matter of adding a few words to those tables.
 The Foodstuffs API requires an anonymous JWT, which the website issues in the
 `fs-user-token` cookie. The site sits behind Cloudflare, so plain HTTP requests are
 challenged — the tool therefore starts a headless browser once, reads the cookie,
-and caches it in `~/.cache/grocery-compare/` until it expires (about an hour).
-Later runs reuse the cache and start instantly.
+and caches it until it expires (about an hour). Later runs reuse the cache and
+start instantly. The cache lives in `~/.cache/grocery-compare/` on Linux
+(`$XDG_CACHE_HOME` is honoured) and `%LOCALAPPDATA%\grocery-compare\Cache` on
+Windows. Set `GROCERY_COMPARE_CACHE` to use another directory.
 
-If Chromium is not on your `PATH`, set `CHROME_PATH`:
+The tool looks for Chrome, Chromium, Edge and Brave in their usual install
+locations and on your `PATH`. To use a specific browser, set `CHROME_PATH`:
 
 ```bash
 CHROME_PATH=/usr/bin/chromium grocery-compare -f list.txt
+```
+
+```powershell
+$env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+grocery-compare -f list.txt
 ```
 
 ### Choosing a store
@@ -269,6 +317,8 @@ src/index.mjs             the comparison engine
 src/report.mjs            text / markdown / json rendering
 src/auth.mjs              token acquisition and caching
 src/cdp.mjs               minimal Chrome DevTools Protocol client
+src/assets.mjs            reads web/ and the GraphQL query (from disk or the executable)
+scripts/build.mjs         builds the standalone executables
 src/stores/woolworths.mjs Woolworths GraphQL client
 src/stores/foodstuffs.mjs New World + PAK'nSAVE client
 test/                     unit tests for parsing and matching

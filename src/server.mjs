@@ -6,17 +6,13 @@
  */
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
-import { dirname, join, extname, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { extname, posix } from 'node:path';
+import { readAsset } from './assets.mjs';
 import { compare, buildBasket } from './index.mjs';
 import { buildPayload } from './report.mjs';
 import { importFile, importText } from './import.mjs';
 import { FoodstuffsSession } from './auth.mjs';
 import { STORES } from './stores.mjs';
-
-const HERE = dirname(fileURLToPath(import.meta.url));
-const WEB = join(HERE, '..', 'web');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -48,12 +44,14 @@ async function readBody(req, limit = 32 * 1024 * 1024) {
   return Buffer.concat(chunks);
 }
 
-/** Resolve a URL path to a file inside ./web, refusing to escape it. */
-function safePath(urlPath) {
-  const clean = normalize(decodeURIComponent(urlPath)).replace(/^(\.\.[/\\])+/, '');
-  const target = join(WEB, clean === '/' || clean === '\\' ? 'index.html' : clean);
-  if (!target.startsWith(WEB)) return null;
-  return target;
+/** Map a URL path to an asset name inside web/, refusing to escape it. */
+function webAsset(urlPath) {
+  let p;
+  try { p = decodeURIComponent(urlPath); } catch { return null; }
+  if (p.includes('\\') || p.includes('\0')) return null;
+  const clean = posix.normalize(p === '/' ? '/index.html' : p);
+  if (!clean.startsWith('/') || clean.split('/').includes('..')) return null;
+  return `web${clean}`;
 }
 
 export function createApp() {
@@ -128,19 +126,18 @@ export function createApp() {
       }
 
       // ------------------------------------------------------------- static
-      const file = safePath(path);
-      if (!file) { res.writeHead(403); return res.end('Forbidden'); }
-      try {
-        const content = await readFile(file);
-        res.writeHead(200, {
-          'content-type': MIME[extname(file)] || 'application/octet-stream',
-          'cache-control': 'no-store',
-        });
-        res.end(content);
-      } catch {
+      const name = webAsset(path);
+      if (!name) { res.writeHead(403); return res.end('Forbidden'); }
+      const content = readAsset(name);
+      if (!content) {
         res.writeHead(404, { 'content-type': 'text/plain' });
-        res.end('Not found');
+        return res.end('Not found');
       }
+      res.writeHead(200, {
+        'content-type': MIME[extname(name)] || 'application/octet-stream',
+        'cache-control': 'no-store',
+      });
+      res.end(content);
     } catch (err) {
       json(res, 500, { error: err.message });
     }
@@ -166,12 +163,18 @@ export async function startServer({ port = 4173, host = '127.0.0.1', open = true
 
 /** Try to open a URL in the user's default browser. */
 export function openBrowser(url) {
-  const cmd = process.platform === 'darwin' ? 'open'
-    : process.platform === 'win32' ? 'start'
-      : 'xdg-open';
+  // "start" is a cmd.exe builtin, not a program, so Windows uses
+  // url.dll's protocol handler, which needs no shell quoting.
+  const [cmd, args] = process.platform === 'win32'
+    ? ['rundll32', ['url.dll,FileProtocolHandler', url]]
+    : process.platform === 'darwin' ? ['open', [url]]
+      : ['xdg-open', [url]];
   try {
-    spawn(cmd, [url], { stdio: 'ignore', detached: true }).unref();
+    const child = spawn(cmd, args, { stdio: 'ignore', detached: true });
+    // Spawn failures arrive as an event. Non-fatal: the URL is printed anyway.
+    child.on('error', () => {});
+    child.unref();
   } catch {
-    // Non-fatal: the URL is printed to the console anyway.
+    // As above.
   }
 }

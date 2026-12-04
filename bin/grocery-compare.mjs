@@ -20,8 +20,9 @@ Usage:
 
 Options:
   -f, --file <path>       read the shopping list from a file ("-" for stdin)
-      --gui               start the browser GUI instead of printing a report
+      --gui               start the browser GUI (the default when run with no list)
       --port <n>          port for the GUI (default 4173)
+      --no-open           with --gui, do not open a browser window
       --stores <ids>      comma-separated stores: pns, nw, ww  (default: all)
       --store <name>      pin a Foodstuffs store by name (e.g. "Lower Hutt")
       --by <price|unit>   rank by absolute price (default) or unit price
@@ -39,19 +40,32 @@ function parseArgs(argv) {
     file: null, items: [], stores: null, storeName: null,
     by: 'price', format: 'text', verbose: false,
   };
+  const value = (flag, i) => {
+    const v = argv[i];
+    if (v === undefined || (v.startsWith('-') && v !== '-')) {
+      throw new Error(`${flag} needs a value`);
+    }
+    return v;
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     switch (a) {
       case '-h': case '--help': opts.help = true; break;
       case '-v': case '--verbose': opts.verbose = true; break;
       case '--gui': opts.gui = true; break;
-      case '--port': opts.port = Number(argv[++i]); break;
+      case '--port': {
+        opts.port = Number(value(a, ++i));
+        if (!Number.isInteger(opts.port) || opts.port < 1 || opts.port > 65535) {
+          throw new Error('--port must be an integer between 1 and 65535');
+        }
+        break;
+      }
       case '--no-open': opts.noOpen = true; break;
-      case '-f': case '--file': opts.file = argv[++i]; break;
-      case '--stores': opts.stores = argv[++i].split(',').map((s) => s.trim()).filter(Boolean); break;
-      case '--store': opts.storeName = argv[++i]; break;
-      case '--by': opts.by = argv[++i]; break;
-      case '--format': opts.format = argv[++i]; break;
+      case '-f': case '--file': opts.file = value(a, ++i); break;
+      case '--stores': opts.stores = value(a, ++i).split(',').map((s) => s.trim()).filter(Boolean); break;
+      case '--store': opts.storeName = value(a, ++i); break;
+      case '--by': opts.by = value(a, ++i); break;
+      case '--format': opts.format = value(a, ++i); break;
       default:
         if (a.startsWith('-')) throw new Error(`Unknown option: ${a}`);
         opts.items.push(a);
@@ -90,6 +104,10 @@ async function main() {
     process.exit(2);
   }
   if (opts.help) { console.log(USAGE); return; }
+
+  // Started with nothing to compare from an interactive console, e.g. by
+  // double-clicking the executable: open the GUI instead of erroring.
+  if (!opts.file && !opts.items.length && process.stdin.isTTY) opts.gui = true;
 
   if (opts.gui) {
     const { url } = await startServer({ port: opts.port || 4173, open: !opts.noOpen });

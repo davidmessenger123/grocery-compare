@@ -17,6 +17,11 @@ const STORE_COOKIE = 'eCom_STORE_ID';
 const STORE_COOKIE_V2 = 'STORE_ID_V2';
 
 export function cacheDir() {
+  if (process.env.GROCERY_COMPARE_CACHE) return process.env.GROCERY_COMPARE_CACHE;
+  if (process.platform === 'win32') {
+    const base = process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local');
+    return join(base, 'grocery-compare', 'Cache');
+  }
   const base = process.env.XDG_CACHE_HOME || join(homedir(), '.cache');
   return join(base, 'grocery-compare');
 }

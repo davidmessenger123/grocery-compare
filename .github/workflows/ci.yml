@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: executables
+          path: dist/
+
+  smoke-test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            exe: grocery-compare-linux-x64
+          - os: ubuntu-24.04-arm
+            exe: grocery-compare-linux-arm64
+          - os: windows-latest
+            exe: grocery-compare-win-x64.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: executables
+      - name: Run without Node installed
+        shell: bash
+        run: |
+          chmod +x ./${{ matrix.exe }} || true
+          ./${{ matrix.exe }} --help
+          # A missing flag value must exit with code 2.
+          set +e; ./${{ matrix.exe }} --stores < /dev/null; code=$?; set -e
+          test "$code" = 2
+          # The GUI must serve its embedded files.
+          ./${{ matrix.exe }} --gui --no-open --port 4999 &
+          pid=$!
+          sleep 5
+          curl -fsS http://127.0.0.1:4999/ | grep -qi '<html'
+          curl -fsS -o /dev/null http://127.0.0.1:4999/app.js
+          kill "$pid" || true
