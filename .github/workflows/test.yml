@@ -1,0 +1,25 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run unit tests
+        run: npm test
+      - name: Load the full module graph
+        run: |
+          node --input-type=module -e "
+            await import('./src/index.mjs');
+            await import('./src/server.mjs');
+            await import('./src/report.mjs');
+            await import('./src/stores.mjs');
+            console.log('all modules loaded');
+          "
