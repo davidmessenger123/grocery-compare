@@ -3,124 +3,251 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>grocery-compare</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🛒</text></svg>">
+<meta name="color-scheme" content="light dark">
+<title>Grocery Compare</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<script>
+  // Apply the saved theme before first paint, so the window never flashes.
+  (() => {
+    let t = 'system';
+    try { t = localStorage.getItem('gc.theme') || 'system'; } catch {}
+    if (t !== 'system') document.documentElement.dataset.theme = t;
+  })();
+</script>
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+
+<!-- Icon sprite. Icons are 24×24, stroked with currentColor. -->
+<svg xmlns="http://www.w3.org/2000/svg" hidden>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2.5l2.4 11h10.6l2-8H6.6"/><circle cx="10" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></symbol>
+</svg>
+
 <header class="topbar">
   <div class="brand">
-    <span class="logo">🛒</span>
+    <img class="brand-logo" src="/icon.svg" alt="" width="32" height="32">
     <div>
-      <h1>grocery&#8209;compare</h1>
-      <p class="tagline">Cheapest NZ grocery prices across Woolworths, New World &amp; PAK'nSAVE</p>
+      <h1>Grocery Compare</h1>
+      <p class="tagline">Woolworths · New World · PAK'nSAVE</p>
     </div>
   </div>
-  <div class="topbar-actions">
-    <span id="status" class="status" role="status" aria-live="polite"></span>
-    <button id="run" class="btn btn-primary" disabled>Compare prices</button>
+  <div class="theme-switch" role="radiogroup" aria-label="Colour theme">
+    <button type="button" role="radio" data-theme-choice="system" title="Match system"><svg class="icon"><use href="#i-monitor"/></svg><span class="sr-only">System</span></button>
+    <button type="button" role="radio" data-theme-choice="light" title="Light"><svg class="icon"><use href="#i-sun"/></svg><span class="sr-only">Light</span></button>
+    <button type="button" role="radio" data-theme-choice="dark" title="Dark"><svg class="icon"><use href="#i-moon"/></svg><span class="sr-only">Dark</span></button>
   </div>
 </header>
 
 <main class="layout">
   <!-- ───────────────────────── shopping list ───────────────────────── -->
-  <aside class="panel list-panel">
+  <aside class="panel list-panel" aria-labelledby="list-title">
     <div class="panel-head">
-      <h2>Shopping list</h2>
-      <span id="item-count" class="pill">0 items</span>
+      <h2 id="list-title">Your list</h2>
+      <span id="item-count" class="count">0 items</span>
     </div>
 
-    <div id="dropzone" class="dropzone" tabindex="0" role="button"
-         aria-label="Drop a file here or press Enter to browse">
-      <div class="dz-icon">📄</div>
-      <p class="dz-title">Drop a spreadsheet or text file</p>
-      <p class="dz-sub">.xlsx &middot; .csv &middot; .tsv &middot; .txt &mdash; or click to browse</p>
+    <form id="add-form" class="add-box">
+      <svg class="icon add-icon"><use href="#i-plus"/></svg>
+      <input id="add-input" type="text" placeholder="Add an item, e.g. 2L milk" autocomplete="off"
+             aria-label="Add an item">
+      <button class="btn btn-small btn-soft" type="submit">Add</button>
+    </form>
+    <p class="hint">Start with a size to match pack sizes (<code>500g butter</code>). Paste several lines to add them all.</p>
+
+    <ul id="items" class="items" aria-label="Items"></ul>
+
+    <div id="list-empty" class="list-empty">
+      <p>Your list is empty.</p>
+      <div class="list-empty-actions">
+        <button id="example" class="btn btn-small btn-ghost" type="button"><svg class="icon"><use href="#i-sparkle"/></svg>Try an example</button>
+      </div>
+    </div>
+
+    <div class="list-tools">
+      <button id="import-btn" class="btn btn-small btn-ghost" type="button"><svg class="icon"><use href="#i-upload"/></svg>Import file</button>
+      <button id="paste-btn" class="btn btn-small btn-ghost" type="button"><svg class="icon"><use href="#i-clipboard"/></svg>Paste list</button>
+      <button id="clear" class="btn btn-small btn-ghost btn-danger" type="button"><svg class="icon"><use href="#i-trash"/></svg>Clear</button>
       <input id="file" type="file" accept=".xlsx,.csv,.tsv,.txt,text/csv,text/plain" hidden>
     </div>
+    <div id="import-status" class="banner" role="status" hidden></div>
 
-    <div id="import-status" class="import-status" hidden></div>
+    <section class="settings" aria-labelledby="stores-title">
+      <h3 id="stores-title">Stores</h3>
+      <div class="store-chips" role="group" aria-label="Stores to compare">
+        <label class="store-chip" data-store="pns"><input type="checkbox" name="store" value="pns" checked><span class="dot"></span>PAK'nSAVE</label>
+        <label class="store-chip" data-store="nw"><input type="checkbox" name="store" value="nw" checked><span class="dot"></span>New World</label>
+        <label class="store-chip" data-store="ww"><input type="checkbox" name="store" value="ww" checked><span class="dot"></span>Woolworths</label>
+      </div>
 
-    <details class="paste">
-      <summary>Paste or type a list</summary>
-      <textarea id="paste" rows="5" spellcheck="false"
-        placeholder="3L Milk&#10;6 Eggs&#10;500g Butter&#10;1kg Sugar"></textarea>
-      <p class="hint">One item per line. A leading size sets the pack size. Add <code>x2</code> for quantity.</p>
-    </details>
+      <div class="field" id="stores-field">
+        <span class="field-label">Your stores</span>
+        <div class="location">
+          <svg class="icon"><use href="#i-pin"/></svg>
+          <span id="loc-label" class="loc-label">Finding your location…</span>
+          <button id="loc-change" class="link-btn" type="button">Change</button>
+        </div>
+        <div id="loc-panel" class="loc-panel" hidden>
+          <form id="loc-form" class="loc-form">
+            <span class="input-wrap">
+              <svg class="icon"><use href="#i-search"/></svg>
+              <input id="loc-input" type="text" placeholder="Suburb, town or postcode" autocomplete="off"
+                     aria-label="Your suburb, town or postcode">
+            </span>
+            <button class="btn btn-small btn-soft" type="submit">Find</button>
+          </form>
+          <ul id="loc-results" class="loc-results" aria-label="Matching places"></ul>
+          <button id="loc-auto" class="link-btn" type="button">Estimate from my internet connection</button>
+        </div>
+        <label class="store-pick" data-store="pns">
+          <span class="dot"></span>
+          <select id="pick-pns" aria-label="PAK'nSAVE store"><option value="">Loading stores…</option></select>
+        </label>
+        <label class="store-pick" data-store="nw">
+          <span class="dot"></span>
+          <select id="pick-nw" aria-label="New World store"><option value="">Loading stores…</option></select>
+        </label>
+        <span id="store-hint" class="field-hint"></span>
+      </div>
 
-    <ul id="items" class="items"></ul>
+      <div class="field">
+        <span class="field-label" id="rank-label">Rank by</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="rank-label">
+          <label><input type="radio" name="rank" value="price" checked><span>Shelf price</span></label>
+          <label><input type="radio" name="rank" value="unit"><span>Unit price</span></label>
+        </div>
+      </div>
+    </section>
 
-    <form id="add-form" class="add-row">
-      <input id="add-input" type="text" placeholder="Add an item…" autocomplete="off">
-      <button class="btn" type="submit">Add</button>
-    </form>
-
-    <div class="list-actions">
-      <button id="example" class="btn btn-quiet" type="button">Load example</button>
-      <button id="clear" class="btn btn-quiet" type="button">Clear</button>
-    </div>
-
-    <div class="options">
-      <h3>Options</h3>
-      <fieldset class="stores">
-        <legend class="sr-only">Stores</legend>
-        <label><input type="checkbox" name="store" value="pns" checked> PAK'nSAVE</label>
-        <label><input type="checkbox" name="store" value="nw" checked> New World</label>
-        <label><input type="checkbox" name="store" value="ww" checked> Woolworths</label>
-      </fieldset>
-      <label class="field">
-        <span>Store (optional)</span>
-        <select id="store-select"><option value="">Nearest / default</option></select>
-      </label>
-      <label class="field">
-        <span>Rank by</span>
-        <select id="rank">
-          <option value="price">Total price</option>
-          <option value="unit">Unit price</option>
-        </select>
-      </label>
+    <div class="run-bar">
+      <button id="run" class="btn btn-primary btn-block" disabled>
+        <svg class="icon"><use href="#i-search"/></svg><span id="run-label">Compare prices</span>
+      </button>
+      <span class="kbd-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
     </div>
   </aside>
 
   <!-- ───────────────────────────── results ───────────────────────────── -->
-  <section class="panel results-panel">
-    <div id="empty" class="empty">
-      <div class="empty-icon">🧾</div>
-      <h2>No comparison yet</h2>
-      <p>Add items to your list, then press <strong>Compare prices</strong>.</p>
-      <p class="hint">Prices come from each store's own live API, so they match what you'd pay online.</p>
+  <section class="results-area" aria-live="polite">
+    <div id="empty" class="panel state-card">
+      <div class="state-art" aria-hidden="true">
+        <svg viewBox="0 0 120 96" class="art">
+          <rect x="10" y="66" width="100" height="10" rx="5" class="art-shadow"/>
+          <path d="M18 18h12l9 40h46l8-28H35" class="art-line"/>
+          <circle cx="46" cy="70" r="6" class="art-fill"/><circle cx="78" cy="70" r="6" class="art-fill"/>
+          <rect x="44" y="30" width="12" height="18" rx="3" class="art-accent"/>
+          <rect x="60" y="24" width="12" height="24" rx="3" class="art-accent-2"/>
+        </svg>
+      </div>
+      <h2>Find the cheapest basket</h2>
+      <p>Add what you need, then press <strong>Compare prices</strong>. Live prices come from each store's own website.</p>
+      <ol class="steps">
+        <li><span>1</span>Add items, or import a spreadsheet</li>
+        <li><span>2</span>Check your nearest stores, or pick your own</li>
+        <li><span>3</span>See the cheapest option for every item</li>
+      </ol>
+    </div>
+
+    <div id="loading" class="panel state-card loading" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <h2>Checking prices…</h2>
+      <p id="loading-text">Searching each store's catalogue.</p>
+      <p class="elapsed" id="elapsed">0 s</p>
+      <div class="skeleton" aria-hidden="true">
+        <div></div><div></div><div></div><div></div>
+      </div>
+    </div>
+
+    <div id="error" class="panel state-card error-card" hidden>
+      <svg class="icon icon-lg"><use href="#i-alert"/></svg>
+      <h2>Couldn't compare prices</h2>
+      <p id="error-text"></p>
+      <button id="retry" class="btn btn-primary" type="button">Try again</button>
     </div>
 
     <div id="results" hidden>
-      <div class="summary" id="summary"></div>
+      <div class="hero panel">
+        <div class="hero-main">
+          <span class="eyebrow">Cheapest basket</span>
+          <span class="hero-total" id="hero-total">$0.00</span>
+          <span class="hero-sub" id="hero-sub"></span>
+        </div>
+        <div class="hero-bars" id="store-bars" aria-label="Total at each store"></div>
+      </div>
 
-      <div class="results-head">
-        <h2>Cheapest per item</h2>
-        <div class="export-actions">
-          <button id="export-md" class="btn btn-quiet" type="button">Markdown</button>
-          <button id="export-json" class="btn btn-quiet" type="button">JSON</button>
-          <button id="export-csv" class="btn btn-quiet" type="button">CSV</button>
-          <button id="copy" class="btn btn-quiet" type="button">Copy</button>
+      <div class="panel results-panel">
+        <div class="results-head">
+          <div class="tabs" role="tablist" aria-label="Results view">
+            <button role="tab" id="tab-items" aria-selected="true" aria-controls="view-items">By item</button>
+            <button role="tab" id="tab-stores" aria-selected="false" aria-controls="view-stores">By store</button>
+          </div>
+          <div class="results-meta">
+            <span id="generated" class="muted"></span>
+            <details class="menu">
+              <summary class="btn btn-small btn-ghost"><svg class="icon"><use href="#i-download"/></svg>Export</summary>
+              <div class="menu-list" role="menu">
+                <button role="menuitem" type="button" data-export="copy">Copy as text</button>
+                <button role="menuitem" type="button" data-export="csv">Save as CSV (Excel)</button>
+                <button role="menuitem" type="button" data-export="md">Save as Markdown</button>
+                <button role="menuitem" type="button" data-export="json">Save as JSON</button>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div id="view-items" role="tabpanel" aria-labelledby="tab-items">
+          <ul id="result-list" class="result-list"></ul>
+        </div>
+        <div id="view-stores" role="tabpanel" aria-labelledby="tab-stores" hidden>
+          <div id="store-groups" class="store-groups"></div>
         </div>
       </div>
-
-      <div class="table-wrap">
-        <table id="result-table">
-          <thead>
-            <tr>
-              <th>Item</th><th class="num">Price</th><th class="num">Unit</th>
-              <th>Store</th><th>Product</th><th></th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-
-      <div id="notes" class="notes"></div>
     </div>
   </section>
 </main>
 
-<div id="toast" class="toast" hidden></div>
+<!-- Paste dialog -->
+<dialog id="paste-dialog" class="dialog">
+  <form method="dialog">
+    <h2>Paste a list</h2>
+    <p class="muted">One item per line. Lines starting with <code>#</code> are ignored. Add <code>x2</code> to the end of a line for two.</p>
+    <textarea id="paste" rows="10" spellcheck="false" placeholder="3L milk&#10;6 eggs&#10;500g butter&#10;1kg sugar x2"></textarea>
+    <div class="dialog-actions">
+      <label class="check"><input type="checkbox" id="paste-replace"> Replace current list</label>
+      <span class="spacer"></span>
+      <button class="btn btn-ghost" value="cancel" type="submit">Cancel</button>
+      <button class="btn btn-primary" value="add" id="paste-add" type="submit">Add items</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Drag-and-drop overlay -->
+<div id="drop-overlay" class="drop-overlay" hidden>
+  <div class="drop-card">
+    <svg class="icon icon-lg"><use href="#i-upload"/></svg>
+    <p>Drop to import your list</p>
+    <span class="muted">Excel (.xlsx), CSV, TSV or text</span>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" hidden></div>
 <script src="/app.js" type="module"></script>
 </body>
 </html>

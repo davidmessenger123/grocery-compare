@@ -43,10 +43,19 @@ Download the executable for your system from the
 
 `SHA256SUMS` lists each file's checksum.
 
-Started without a shopping list, the program opens the GUI in your web
-browser. This applies whether you run it from a terminal, double-click it or
-start it from your app menu. The GUI runs locally at <http://127.0.0.1:4173>.
-Your shopping list is not sent anywhere except to the three stores' websites.
+Started without a shopping list, the program opens the GUI in its own
+window. This applies whether you run it from a terminal, double-click it or
+start it from your app menu. Closing the window quits the program. The window
+has no tabs or address bar and is drawn by the Chromium-based browser the tool
+already needs (see below), using a separate profile, so it doesn't touch your
+normal browser's tabs, history or logins. If no such browser is installed, the
+GUI opens as a tab in your default browser instead. Use `--browser` to always
+get a tab.
+
+The GUI talks to a small server inside the program at
+<http://127.0.0.1:4173>, which only accepts connections from your own
+computer. Your shopping list is not sent anywhere except to the three stores'
+websites.
 
 ### Linux
 
@@ -58,8 +67,8 @@ not supported. To find out which file you need, run `uname -m` in a terminal:
 `grocery-compare-linux-arm64`.
 
 **1. Install a Chromium-based browser** if you don't have one. Firefox alone is
-not enough: the tool drives Chrome, Chromium, Edge or Brave in the background to
-get the New World and PAK'nSAVE price feeds. Woolworths works without one. For
+not enough: the tool uses Chrome, Chromium, Edge or Brave to draw its window
+and, in the background, to get the New World and PAK'nSAVE price feeds. For
 example:
 
 ```bash
@@ -68,7 +77,7 @@ sudo dnf install chromium        # Fedora
 sudo pacman -S chromium          # Arch, Manjaro
 ```
 
-You can keep using Firefox for browsing. The GUI opens in your default browser.
+You can keep using Firefox, or any other browser, for everyday browsing.
 
 **2. Install the executable.** In a terminal, from the folder you downloaded it
 to:
@@ -91,40 +100,23 @@ sha256sum --check --ignore-missing SHA256SUMS
 **4. Run it.**
 
 ```bash
-grocery-compare                      # opens the GUI in your browser
+grocery-compare                      # opens the Grocery Compare window
 grocery-compare -f shopping-list.txt # prints a report in the terminal
 grocery-compare --help               # all options
 ```
 
-The GUI keeps running until you press Ctrl+C in the terminal you started it
-from. Running `grocery-compare` again while it is running just reopens the
-browser tab.
-
 **5. Recommended: add it to your app menu**, so you can start it like any other
-application. Paste this into a terminal running bash or zsh (in fish, type
-`bash` first):
+application:
 
 ```bash
-mkdir -p ~/.local/share/applications
-cat > ~/.local/share/applications/grocery-compare.desktop <<EOF
-[Desktop Entry]
-Type=Application
-Name=Grocery Compare
-Comment=Compare Woolworths, New World and PAK'nSAVE prices
-Exec=$HOME/.local/bin/grocery-compare
-Icon=accessories-calculator
-Terminal=true
-Categories=Utility;
-EOF
+grocery-compare --install-desktop
 ```
 
-*Grocery Compare* then appears in your applications menu. You may need to log
-out and back in first.
-
-`Terminal=true` opens a small terminal window alongside the GUI. Closing that
-window stops the program. If you'd rather not see it, change the line to
-`Terminal=false`. The program then keeps running in the background until you
-log out or run `pkill -f grocery-compare`.
+This works in any shell. It adds *Grocery Compare*, with an icon, to the
+applications menu of GNOME, KDE, Xfce, Cinnamon, MATE and launchers such as
+rofi, wofi, fuzzel and Walker. Most menus pick it up straight away; if yours
+doesn't, log out and back in. Run the command again if you move the
+executable. `grocery-compare --uninstall-desktop` removes the entry.
 
 #### Double-clicking the file
 
@@ -138,9 +130,6 @@ Whether double-clicking works depends on your file manager:
   Omarchy: it does not work. GNOME Files never runs a compiled program on
   double-click, even when it is executable. Use the app-menu entry from step 5
   or a terminal instead.
-
-A program started by double-clicking has no window of its own, so it runs in
-the background until you log out or run `pkill -f grocery-compare`.
 
 #### If nothing happens
 
@@ -157,15 +146,22 @@ Run it from a terminal to see the error:
 | `` GLIBC_2.28' not found `` | Your distribution is too old (older than Ubuntu 18.10 / Debian 10). Run from source with Node.js 22 instead. |
 | `cannot execute binary file: Exec format error` | You downloaded the wrong architecture. Check `uname -m`. |
 | `Port 4173 is in use by another program` | `grocery-compare --port 4180` |
-| Browser doesn't open | Open <http://127.0.0.1:4173> yourself. Opening it automatically needs `xdg-open` (package `xdg-utils`). |
+| Opens in a browser tab, not a window | No Chrome, Chromium, Edge or Brave was found. Install one (step 1), or set `CHROME_PATH`. |
+| No window or tab appears | Open <http://127.0.0.1:4173> yourself. The tab fallback needs `xdg-open` (package `xdg-utils`). |
 
-To uninstall, delete `~/.local/bin/grocery-compare`, the `.desktop` file if you
-made one, and the cache in `~/.cache/grocery-compare`.
+To uninstall:
+
+```bash
+grocery-compare --uninstall-desktop
+rm ~/.local/bin/grocery-compare
+rm -r ~/.cache/grocery-compare
+```
 
 ### Windows
 
 Rename the file to `grocery-compare.exe` and either double-click it (this opens
-the GUI) or run it from PowerShell. The executable is not code-signed, so
+the Grocery Compare window, using Microsoft Edge, which every Windows 10/11 PC
+has) or run it from PowerShell. The executable is not code-signed, so
 SmartScreen may warn the first time; choose *More info* → *Run anyway*.
 
 ### From source
@@ -196,6 +192,12 @@ runs the same build in GitHub Actions and publishes a release.
 grocery-compare [options] [item ...]
 
   -f, --file <path>       read the shopping list from a file ("-" for stdin)
+      --gui               open the GUI window (the default when run with no list)
+      --browser           with --gui, use a tab in your default browser instead
+      --port <n>          port for the GUI (default 4173)
+      --no-open           with --gui, only start the server; open nothing
+      --install-desktop   add Grocery Compare to your app menu (Linux)
+      --uninstall-desktop remove it from the app menu (Linux)
       --stores <ids>      comma-separated stores: pns, nw, ww  (default: all)
       --store <name>      pin a Foodstuffs store by name (e.g. "Lower Hutt")
       --by <price|unit>   rank by absolute price (default) or unit price
@@ -250,24 +252,34 @@ The CLI itself is symlinked into `~/.local/bin` as `grocery-compare` and
 ## The GUI
 
 ```bash
-grocery-compare-gui          # or: grocery-compare --gui
+grocery-compare              # or: grocery-compare --gui
 ```
 
-Starts a local server and opens the app in your browser (`http://127.0.0.1:4173`).
-Use `--port <n>` to move it, or `--no-open` to just print the URL.
+Opens Grocery Compare in its own window (see [Install](#install)). `--browser`
+uses a tab in your default browser instead, `--port <n>` moves the local server,
+and `--no-open` starts the server without opening anything.
 
-The GUI has:
+- **Your list**: type an item and press Enter. Start with a size (`500g butter`)
+  to match pack sizes. Paste several lines into the box to add them all, or use
+  *Paste list*. Click an item's name to edit it, and use − / + for quantity.
+- **Import**: drop an Excel, CSV, TSV or text file anywhere in the window, or
+  use *Import file*.
+- **Stores**: choose which chains to compare, and optionally type your New
+  World / PAK'nSAVE store. Rank by shelf price or unit price.
+- **Results**: the cheapest basket and how much it saves against the cheapest
+  single store, a bar chart of each store's total, and two views:
+  - *By item*: the cheapest match for each item. Click a row to see the
+    alternatives at every store and any notes.
+  - *By store*: a shopping list for each shop, with subtotals and tick boxes.
+- **Export**: copy as text, or save as CSV (opens in Excel), Markdown or JSON.
+- **Light and dark mode**: follows your system setting by default. Use the
+  switch in the top-right corner to pick light or dark instead.
 
-- **A drop zone** — drag in a spreadsheet or text file, or click to browse.
-- **An editable shopping list** — add and remove items, paste a list, load the example.
-- **Store and ranking controls** — pick which chains to compare, pin a store, and
-  switch between total-price and unit-price ranking.
-- **Results** — summary cards, a price table with an *Options* expander showing
-  every matching product at every store, and the notes about alternatives.
-- **Export** — Markdown, JSON, CSV or copy to clipboard.
+Your list, settings, theme and last results are kept between sessions. Press
+<kbd>Ctrl</kbd>+<kbd>Enter</kbd> to compare.
 
-It is a plain HTML/CSS/JS page with no framework and no CDN, so it works offline
-and there is nothing to build.
+The GUI is plain HTML, CSS and JavaScript with no framework and no CDN, so it
+works offline and there is nothing to build.
 
 ## Importing files
 
@@ -391,18 +403,48 @@ grocery-compare -f list.txt
 
 ### Choosing a store
 
-New World and PAK'nSAVE pick a store from the request location, and the report
-names the store it used. To pin a different one:
+New World and PAK'nSAVE prices differ from store to store, and their websites
+only pick a store once you choose one. Grocery Compare therefore picks the
+store of each chain nearest to you, using each store's location from the
+chains' own store lists.
+
+**In the GUI**, *Your stores* shows where it thinks you are and the store it
+will use for each chain, with distances:
+
+- On first start, your location is estimated from your internet connection.
+  This is only accurate to roughly the nearest city, and can be tens of
+  kilometres out, so it is marked *estimated*.
+- *Change* lets you type your suburb, town or postcode instead. Both chains then
+  switch to their nearest stores.
+- Each chain has its own store picker, sorted by distance, if you'd rather use a
+  different store.
+
+Your location and store choices are remembered.
+
+**On the command line**, the nearest stores are used automatically:
 
 ```bash
-grocery-compare --store "Wellington" -f list.txt
+grocery-compare -f list.txt                       # nearest to your estimated location
+grocery-compare --near "Lower Hutt" -f list.txt   # nearest to a suburb, town or postcode
+grocery-compare --store "Kilbirnie" -f list.txt   # a store by name
 ```
+
+`--store` matches part of a store name. If it matches a store in only one
+chain, the other chain uses its store nearest to that one. Add `-v` to see
+which stores were chosen and how far away they are.
+
+Location lookups use two outside services. The estimate sends a request to
+[ipwho.is](https://ipwho.is), or to [ipapi.co](https://ipapi.co) if that fails,
+which see your IP address. Typed places are looked up with
+[OpenStreetMap Nominatim](https://nominatim.org), which sees only the text you
+typed. Neither service gets your shopping list.
 
 Woolworths currently serves national pricing when no store is selected.
 
 ## Limitations
 
-- Woolworths shows national prices; other stores show one specific store's prices.
+- Woolworths shows national prices; New World and PAK'nSAVE show the prices of
+  one specific store each.
 - The Foodstuffs API only lists what that store stocks, so an item missing at one
   chain may simply not be carried there.
 - Prices are online prices and move during the day; a promotion may expire.
@@ -414,6 +456,7 @@ Woolworths currently serves national pricing when no store is selected.
 bin/grocery-compare.mjs   CLI entry point
 bin/grocery-compare-gui.mjs  GUI launcher
 web/index.html            the GUI (no framework, no build step)
+web/icon.svg              app icon (GUI and app menu)
 web/app.js                GUI logic
 web/styles.css            GUI styles
 src/list.mjs              shopping-list and pack-size parsing
@@ -426,6 +469,8 @@ src/report.mjs            text / markdown / json rendering
 src/auth.mjs              token acquisition and caching
 src/cdp.mjs               minimal Chrome DevTools Protocol client
 src/assets.mjs            reads web/ and the GraphQL query (from disk or the executable)
+src/window.mjs            opens the GUI in its own app window
+src/desktop.mjs           Linux app-menu entry (--install-desktop)
 scripts/build.mjs         builds the standalone executables
 src/stores/woolworths.mjs Woolworths GraphQL client
 src/stores/foodstuffs.mjs New World + PAK'nSAVE client

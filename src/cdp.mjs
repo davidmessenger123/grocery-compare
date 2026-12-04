@@ -121,6 +121,14 @@ export function findChrome() {
   );
 }
 
+/** Headless browsers still running, killed if the process exits early. */
+const LIVE = new Set();
+process.on('exit', () => {
+  for (const chrome of LIVE) {
+    try { chrome.kill(); } catch { /* already gone */ }
+  }
+});
+
 /**
  * A headless browser session. One instance can visit many sites.
  */
@@ -163,6 +171,7 @@ export class Browser {
     ];
     if (this.profilePath) args.unshift(`--user-data-dir=${this.profilePath}`);
     this.chrome = spawn(bin, args, { stdio: 'ignore' });
+    LIVE.add(this.chrome);
     this.chrome.on('error', (e) => { this.launchError = e; });
 
     const wsUrl = await this._waitForDevtools();
@@ -215,6 +224,7 @@ export class Browser {
 
   async close() {
     try { this.chrome?.kill(); } catch { /* ignore */ }
+    LIVE.delete(this.chrome);
     this.cdp = null;
     this.chrome = null;
     if (this.profilePath) {

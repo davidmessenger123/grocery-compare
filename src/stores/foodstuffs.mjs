@@ -20,6 +20,9 @@ export class FoodstuffsClient {
 
   async init(opts = {}) {
     const creds = await this.session.ensure(opts);
+    if (!creds.storeId) {
+      throw new Error(`No ${this.store.name} store selected. Choose a store or set your location.`);
+    }
     this.storeId = creds.storeId;
     this.storeName = creds.storeName;
     if (this.verbose) {
