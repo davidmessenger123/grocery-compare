@@ -1,0 +1,19 @@
+{
+  "name": "grocery-compare",
+  "version": "1.0.0",
+  "description": "Compare grocery prices across Woolworths NZ, New World and PAK'nSAVE and build the cheapest basket for a shopping list.",
+  "type": "module",
+  "bin": {
+    "grocery-compare": "./bin/grocery-compare.mjs",
+    "grocery-compare-gui": "./bin/grocery-compare-gui.mjs"
+  },
+  "main": "./src/index.mjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "license": "MIT",
+  "private": true
+}

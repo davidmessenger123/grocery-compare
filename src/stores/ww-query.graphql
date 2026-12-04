@@ -1,0 +1,324 @@
+query ProductSearch($searchInput: CompositeSearchInput!, $baselineSearchInput: CompositeSearchInput!, $skipBaseline: Boolean!) {
+  My {
+    myKey
+    products(searchInput: $searchInput) {
+      ...ProductSearchFields
+      __typename
+    }
+    baselineFilters: products(searchInput: $baselineSearchInput) @skip(if: $skipBaseline) {
+      staticOptions {
+        ...StaticOptionFields
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+}
+
+fragment ProductSummaryFields on ProductSummary {
+  __typename
+  sku
+  productName
+  slug
+  imageUrl
+  storeKey
+  productGroup {
+    description
+    id
+    __typename
+  }
+  productOffers {
+    description
+    id
+    __typename
+  }
+  variants {
+    __typename
+    variantKey
+    assets
+    name
+    unitOfMeasure
+    stockOnHand
+    availabilityStatus
+    purchaseUnit {
+      unit
+      minimumQty
+      maximumQty
+      incrementQty
+      defaultQty
+      __typename
+    }
+    variantPrice {
+      cupPrice
+      cupUnit
+      currency
+      isSpecial
+      isClubPrice
+      isBoostOffer
+      priceKey
+      wasCupUnit
+      wasCupPrice
+      sku
+      sellingUnit
+      sellingPrice
+      savedPercentage
+      savedAmount
+      wasPrice
+      __typename
+    }
+  }
+  categoryHierarchyNames {
+    lvl0
+    lvl1
+    lvl2
+    lvl3
+    __typename
+  }
+  isAlcohol
+  isTobacco
+  tags {
+    content {
+      roundel {
+        zone
+        imageUrl
+        alt
+        url
+        __typename
+      }
+      strap {
+        type
+        size
+        hasBorder
+        iconPosition
+        icon
+        label
+        secondaryLabel
+        url
+        scheme
+        zone
+        __typename
+      }
+      __typename
+    }
+    priority
+    type
+    kind
+    userSegmentId
+    decisionInputs
+    __typename
+  }
+  healthStarRating
+  brand
+}
+
+fragment SponsoredProductFields on SponsoredProduct {
+  __typename
+  adId
+  adExpiry
+  adRank
+  sku
+  productName
+  slug
+  imageUrl
+  storeKey
+  variants {
+    variantKey
+    assets
+    name
+    unitOfMeasure
+    stockOnHand
+    availabilityStatus
+    purchaseUnit {
+      unit
+      minimumQty
+      maximumQty
+      incrementQty
+      defaultQty
+      __typename
+    }
+    __typename
+    variantPrice {
+      cupPrice
+      cupUnit
+      currency
+      isSpecial
+      isClubPrice
+      isBoostOffer
+      priceKey
+      wasCupUnit
+      wasCupPrice
+      sku
+      sellingUnit
+      sellingPrice
+      savedPercentage
+      savedAmount
+      wasPrice
+      __typename
+    }
+  }
+  categoryHierarchyNames {
+    lvl0
+    lvl1
+    lvl2
+    lvl3
+    __typename
+  }
+  isAlcohol
+  isTobacco
+  tags {
+    content {
+      roundel {
+        zone
+        imageUrl
+        alt
+        url
+        __typename
+      }
+      strap {
+        type
+        size
+        hasBorder
+        iconPosition
+        icon
+        label
+        secondaryLabel
+        url
+        scheme
+        zone
+        __typename
+      }
+      __typename
+    }
+    priority
+    type
+    kind
+    userSegmentId
+    decisionInputs
+    __typename
+  }
+  healthStarRating
+  brand
+}
+
+fragment ContentInGridResultItemFields on ContentInGridResultItem {
+  __typename
+  body
+  brandName
+  campaignId
+  cta {
+    __typename
+    appearance
+    label
+    ariaLabel
+    link
+    variant
+    target
+    rel
+  }
+  heading
+  images {
+    __typename
+    altText
+    imageType
+    url
+  }
+  isCarousel
+  productGroupKey
+  products {
+    ...ProductSummaryFields
+    __typename
+  }
+  textColour
+}
+
+fragment StaticOptionFields on FilterOption {
+  key
+  title
+  count
+  __typename
+}
+
+fragment ProductSearchFields on ProductPagedResponseV2 {
+  __typename
+  customAttributes {
+    key
+    value
+    __typename
+  }
+  results {
+    ... on ProductSummary {
+      ...ProductSummaryFields
+      __typename
+    }
+    ... on SponsoredProduct {
+      ...SponsoredProductFields
+      __typename
+    }
+    ... on ContentSummary {
+      __typename
+      sku
+      name
+    }
+    ... on ContentInGridResultItem {
+      ...ContentInGridResultItemFields
+      __typename
+    }
+    ... on GamResultItem {
+      __typename
+      adUnitApp
+      adUnitWeb
+      analytics
+      gamType
+      iabSizeApp
+      nativeCustomTemplateId
+      slotSizeWeb
+      targeting
+      fallback {
+        ...ContentInGridResultItemFields
+        __typename
+      }
+    }
+    ... on RedirectResultItem {
+      __typename
+      url
+    }
+    __typename
+  }
+  totalCount
+  pageSize
+  totalPages
+  currentPage
+  filterOptions {
+    title
+    options {
+      key
+      value
+      title
+      selected
+      count
+      children {
+        key
+        value
+        title
+        selected
+        count
+        children {
+          key
+          value
+          title
+          selected
+          count
+          __typename
+        }
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+  staticOptions {
+    ...StaticOptionFields
+    __typename
+  }
+}

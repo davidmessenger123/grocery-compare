@@ -1,0 +1,10 @@
+# Shopping list — one item per line.
+# A leading size (3L, 500g, 1kg, 6) sets the pack size.
+# Append " x2" to buy two.
+
+3L Milk
+6 Eggs
+500g Butter
+Cocoa Powder
+1kg Sugar
+1kg Flour

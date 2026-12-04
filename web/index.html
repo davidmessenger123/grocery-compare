@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>grocery-compare</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🛒</text></svg>">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">🛒</span>
+    <div>
+      <h1>grocery&#8209;compare</h1>
+      <p class="tagline">Cheapest NZ grocery prices across Woolworths, New World &amp; PAK'nSAVE</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span id="status" class="status" role="status" aria-live="polite"></span>
+    <button id="run" class="btn btn-primary" disabled>Compare prices</button>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ───────────────────────── shopping list ───────────────────────── -->
+  <aside class="panel list-panel">
+    <div class="panel-head">
+      <h2>Shopping list</h2>
+      <span id="item-count" class="pill">0 items</span>
+    </div>
+
+    <div id="dropzone" class="dropzone" tabindex="0" role="button"
+         aria-label="Drop a file here or press Enter to browse">
+      <div class="dz-icon">📄</div>
+      <p class="dz-title">Drop a spreadsheet or text file</p>
+      <p class="dz-sub">.xlsx &middot; .csv &middot; .tsv &middot; .txt &mdash; or click to browse</p>
+      <input id="file" type="file" accept=".xlsx,.csv,.tsv,.txt,text/csv,text/plain" hidden>
+    </div>
+
+    <div id="import-status" class="import-status" hidden></div>
+
+    <details class="paste">
+      <summary>Paste or type a list</summary>
+      <textarea id="paste" rows="5" spellcheck="false"
+        placeholder="3L Milk&#10;6 Eggs&#10;500g Butter&#10;1kg Sugar"></textarea>
+      <p class="hint">One item per line. A leading size sets the pack size. Add <code>x2</code> for quantity.</p>
+    </details>
+
+    <ul id="items" class="items"></ul>
+
+    <form id="add-form" class="add-row">
+      <input id="add-input" type="text" placeholder="Add an item…" autocomplete="off">
+      <button class="btn" type="submit">Add</button>
+    </form>
+
+    <div class="list-actions">
+      <button id="example" class="btn btn-quiet" type="button">Load example</button>
+      <button id="clear" class="btn btn-quiet" type="button">Clear</button>
+    </div>
+
+    <div class="options">
+      <h3>Options</h3>
+      <fieldset class="stores">
+        <legend class="sr-only">Stores</legend>
+        <label><input type="checkbox" name="store" value="pns" checked> PAK'nSAVE</label>
+        <label><input type="checkbox" name="store" value="nw" checked> New World</label>
+        <label><input type="checkbox" name="store" value="ww" checked> Woolworths</label>
+      </fieldset>
+      <label class="field">
+        <span>Store (optional)</span>
+        <select id="store-select"><option value="">Nearest / default</option></select>
+      </label>
+      <label class="field">
+        <span>Rank by</span>
+        <select id="rank">
+          <option value="price">Total price</option>
+          <option value="unit">Unit price</option>
+        </select>
+      </label>
+    </div>
+  </aside>
+
+  <!-- ───────────────────────────── results ───────────────────────────── -->
+  <section class="panel results-panel">
+    <div id="empty" class="empty">
+      <div class="empty-icon">🧾</div>
+      <h2>No comparison yet</h2>
+      <p>Add items to your list, then press <strong>Compare prices</strong>.</p>
+      <p class="hint">Prices come from each store's own live API, so they match what you'd pay online.</p>
+    </div>
+
+    <div id="results" hidden>
+      <div class="summary" id="summary"></div>
+
+      <div class="results-head">
+        <h2>Cheapest per item</h2>
+        <div class="export-actions">
+          <button id="export-md" class="btn btn-quiet" type="button">Markdown</button>
+          <button id="export-json" class="btn btn-quiet" type="button">JSON</button>
+          <button id="export-csv" class="btn btn-quiet" type="button">CSV</button>
+          <button id="copy" class="btn btn-quiet" type="button">Copy</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="result-table">
+          <thead>
+            <tr>
+              <th>Item</th><th class="num">Price</th><th class="num">Unit</th>
+              <th>Store</th><th>Product</th><th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div id="notes" class="notes"></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+<script src="/app.js" type="module"></script>
+</body>
+</html>
