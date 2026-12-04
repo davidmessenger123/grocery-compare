@@ -43,22 +43,130 @@ Download the executable for your system from the
 
 `SHA256SUMS` lists each file's checksum.
 
-**Linux** (any distribution with glibc 2.28 or newer, which covers current
-Debian, Ubuntu, Fedora, Arch, openSUSE and their derivatives; Alpine and other
-musl-based distributions are not supported):
+Started without a shopping list, the program opens the GUI in your web
+browser. This applies whether you run it from a terminal, double-click it or
+start it from your app menu. The GUI runs locally at <http://127.0.0.1:4173>.
+Your shopping list is not sent anywhere except to the three stores' websites.
+
+### Linux
+
+The Linux executables work on any distribution with glibc 2.28 or newer. That
+covers current Ubuntu, Debian, Linux Mint, Fedora, Arch, Manjaro, openSUSE,
+Pop!_OS and their derivatives. Alpine and other musl-based distributions are
+not supported. To find out which file you need, run `uname -m` in a terminal:
+`x86_64` means `grocery-compare-linux-x64` and `aarch64` means
+`grocery-compare-linux-arm64`.
+
+**1. Install a Chromium-based browser** if you don't have one. Firefox alone is
+not enough: the tool drives Chrome, Chromium, Edge or Brave in the background to
+get the New World and PAK'nSAVE price feeds. Woolworths works without one. For
+example:
 
 ```bash
-install -m 755 grocery-compare-linux-x64 ~/.local/bin/grocery-compare
-grocery-compare --help
+sudo apt install chromium        # Debian, Mint (Ubuntu: sudo snap install chromium)
+sudo dnf install chromium        # Fedora
+sudo pacman -S chromium          # Arch, Manjaro
 ```
 
-**Windows**: rename the file to `grocery-compare.exe` and either double-click it
-(this opens the GUI) or run it from PowerShell. The executable is not
-code-signed, so SmartScreen may warn the first time; choose *More info* →
-*Run anyway*.
+You can keep using Firefox for browsing. The GUI opens in your default browser.
 
-Running `grocery-compare` with no shopping list from a terminal, or
-double-clicking it, opens the GUI.
+**2. Install the executable.** In a terminal, from the folder you downloaded it
+to:
+
+```bash
+mkdir -p ~/.local/bin
+install -m 755 grocery-compare-linux-x64 ~/.local/bin/grocery-compare
+```
+
+`install -m 755` copies the file and marks it executable. If the
+`grocery-compare` command is not found afterwards, `~/.local/bin` is not on your
+`PATH`. Most distributions add it automatically after you log out and back in.
+
+**3. Optional: verify the download** against `SHA256SUMS` from the same release:
+
+```bash
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+**4. Run it.**
+
+```bash
+grocery-compare                      # opens the GUI in your browser
+grocery-compare -f shopping-list.txt # prints a report in the terminal
+grocery-compare --help               # all options
+```
+
+The GUI keeps running until you press Ctrl+C in the terminal you started it
+from. Running `grocery-compare` again while it is running just reopens the
+browser tab.
+
+**5. Recommended: add it to your app menu**, so you can start it like any other
+application. Paste this into a terminal running bash or zsh (in fish, type
+`bash` first):
+
+```bash
+mkdir -p ~/.local/share/applications
+cat > ~/.local/share/applications/grocery-compare.desktop <<EOF
+[Desktop Entry]
+Type=Application
+Name=Grocery Compare
+Comment=Compare Woolworths, New World and PAK'nSAVE prices
+Exec=$HOME/.local/bin/grocery-compare
+Icon=accessories-calculator
+Terminal=true
+Categories=Utility;
+EOF
+```
+
+*Grocery Compare* then appears in your applications menu. You may need to log
+out and back in first.
+
+`Terminal=true` opens a small terminal window alongside the GUI. Closing that
+window stops the program. If you'd rather not see it, change the line to
+`Terminal=false`. The program then keeps running in the background until you
+log out or run `pkill -f grocery-compare`.
+
+#### Double-clicking the file
+
+Whether double-clicking works depends on your file manager:
+
+- **Dolphin (KDE), Thunar (Xfce), Nemo (Cinnamon/Mint), Caja (MATE)**: it works
+  once the file is executable. Run `chmod +x` on it, or tick *Allow executing
+  file as program* in its *Properties*. Some of these ask whether to *Run* or
+  *Display* the file.
+- **GNOME Files (Nautilus)**, the default on Ubuntu, Fedora Workstation and
+  Omarchy: it does not work. GNOME Files never runs a compiled program on
+  double-click, even when it is executable. Use the app-menu entry from step 5
+  or a terminal instead.
+
+A program started by double-clicking has no window of its own, so it runs in
+the background until you log out or run `pkill -f grocery-compare`.
+
+#### If nothing happens
+
+Run it from a terminal to see the error:
+
+```bash
+~/.local/bin/grocery-compare
+```
+
+| Message | Fix |
+| --- | --- |
+| `Permission denied` | `chmod +x` the file. If it is on a USB drive or a partition mounted with `noexec`, copy it to `~/.local/bin` first. |
+| `No Chrome, Chromium or Edge browser found` | Install one (step 1), or point to it: `CHROME_PATH=/path/to/chrome grocery-compare` |
+| `` GLIBC_2.28' not found `` | Your distribution is too old (older than Ubuntu 18.10 / Debian 10). Run from source with Node.js 22 instead. |
+| `cannot execute binary file: Exec format error` | You downloaded the wrong architecture. Check `uname -m`. |
+| `Port 4173 is in use by another program` | `grocery-compare --port 4180` |
+| Browser doesn't open | Open <http://127.0.0.1:4173> yourself. Opening it automatically needs `xdg-open` (package `xdg-utils`). |
+
+To uninstall, delete `~/.local/bin/grocery-compare`, the `.desktop` file if you
+made one, and the cache in `~/.cache/grocery-compare`.
+
+### Windows
+
+Rename the file to `grocery-compare.exe` and either double-click it (this opens
+the GUI) or run it from PowerShell. The executable is not code-signed, so
+SmartScreen may warn the first time; choose *More info* → *Run anyway*.
 
 ### From source
 

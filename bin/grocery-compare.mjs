@@ -7,7 +7,8 @@
  *   grocery-compare -f list.txt --stores pns,nw --markdown
  */
 import { readFile } from 'node:fs/promises';
-import { startServer } from '../src/server.mjs';
+import { fstatSync } from 'node:fs';
+import { startServer, openBrowser } from '../src/server.mjs';
 import { compare, buildBasket } from '../src/index.mjs';
 import { renderText, renderMarkdown, renderJson } from '../src/report.mjs';
 import { STORE_IDS } from '../src/stores.mjs';
@@ -94,6 +95,27 @@ async function readInput(opts) {
   throw new Error('Nothing to compare. Pass a shopping list with -f <file> or as arguments.');
 }
 
+/** True when stdin is a pipe or a file, i.e. something was fed to the program. */
+function stdinHasData() {
+  try {
+    const st = fstatSync(0);
+    return st.isFIFO() || st.isFile();
+  } catch {
+    return false;
+  }
+}
+
+/** True when a grocery-compare GUI is already answering on the port. */
+async function isOurServer(port) {
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/api/unknown`, { signal: AbortSignal.timeout(2000) });
+    const body = await res.json();
+    return res.status === 404 && body.error === 'Unknown endpoint';
+  } catch {
+    return false;
+  }
+}
+
 async function main() {
   let opts;
   try {
@@ -105,14 +127,32 @@ async function main() {
   }
   if (opts.help) { console.log(USAGE); return; }
 
-  // Started with nothing to compare from an interactive console, e.g. by
-  // double-clicking the executable: open the GUI instead of erroring.
-  if (!opts.file && !opts.items.length && process.stdin.isTTY) opts.gui = true;
+  // Started with no shopping list, e.g. from a terminal or by double-clicking
+  // it in a file manager (which gives no terminal at all): open the GUI.
+  // Piped or redirected input still gets the usual CLI error, so scripts
+  // never start a server by accident.
+  if (!opts.file && !opts.items.length && !stdinHasData()) opts.gui = true;
 
   if (opts.gui) {
-    const { url } = await startServer({ port: opts.port || 4173, open: !opts.noOpen });
+    const port = opts.port || 4173;
+    let url;
+    try {
+      ({ url } = await startServer({ port, open: !opts.noOpen }));
+    } catch (err) {
+      // Already running (e.g. launched twice): reuse it instead of failing.
+      if (err.code === 'EADDRINUSE' && (await isOurServer(port))) {
+        url = `http://127.0.0.1:${port}`;
+        if (!opts.noOpen) openBrowser(url);
+        console.log(`grocery-compare GUI is already running at ${url}`);
+        return;
+      }
+      if (err.code === 'EADDRINUSE') {
+        throw new Error(`Port ${port} is in use by another program. Try --port ${port + 1}.`);
+      }
+      throw err;
+    }
     console.log(`grocery-compare GUI running at ${url}`);
-    console.log('Press Ctrl+C to stop.');
+    console.log('Press Ctrl+C (or close this window) to stop.');
     return;
   }
 
